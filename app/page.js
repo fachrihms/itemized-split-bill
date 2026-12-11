@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import Camera from './Camera';
+import { shrink } from './shrink';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const FIELDS = [['tax', 'Pajak'], ['service', 'Service'], ['discount', 'Diskon'], ['grand', 'Total di struk']];
@@ -50,15 +52,19 @@ export default function Home() {
     setName('');
   }
 
-  async function scan(e) {
+  function pick(e) {
     const file = e.target.files[0];
     e.target.value = '';
+    scan(file);
+  }
+
+  async function scan(file) {
     if (!file) return;
     setBusy(true);
     setStatus('Lagi baca struk…');
     try {
       const body = new FormData();
-      body.append('struk', file);
+      body.append('struk', await shrink(file), 'struk.jpg');
       const res = await fetch('/api/scan', { method: 'POST', body });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error);
@@ -82,7 +88,9 @@ export default function Home() {
 
       <section>
         <h2>1. Struk</h2>
-        <input type="file" accept="image/*" onChange={scan} disabled={busy} />
+        <Camera onPhoto={scan} disabled={busy} />
+        <p>Atau pilih dari galeri:</p>
+        <input type="file" accept="image/*" onChange={pick} disabled={busy} />
         <small>{status}</small>
         {items.map((it, i) => (
           <div className="row" key={i}>
