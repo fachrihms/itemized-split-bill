@@ -41,12 +41,12 @@ export default function Camera({ onPhoto, count = 0, disabled }) {
         <>
           <video ref={video} autoPlay playsInline muted style={{ width: '100%' }} />
           <div className="row">
-            <button className="grow" onClick={snap}>Ambil foto ({count})</button>
+            <button className="grow primary" onClick={snap}>Ambil foto ({count})</button>
             <button onClick={() => setStream(null)}>Selesai</button>
           </div>
         </>
       ) : (
-        <button onClick={open} disabled={disabled}>Buka kamera</button>
+        <button className="primary" onClick={open} disabled={disabled}>Buka kamera</button>
       )}
     </div>
   );

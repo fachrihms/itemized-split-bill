@@ -131,7 +131,16 @@ export default function Home() {
 
   return (
     <main>
-      <h1>Bayar sesuai pesanan</h1>
+      <header className="hero">
+        <svg width="96" height="72" viewBox="0 0 96 72" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M24 6h48v58l-8-5-8 5-8-5-8 5-8-5-8 5z" />
+          <path d="M34 20h28M34 30h28M34 40h16" />
+          <circle cx="70" cy="40" r="4" stroke="var(--accent)" />
+        </svg>
+        <div><span className="tag">Split per item</span></div>
+        <h1>Bayar sesuai pesananmu</h1>
+        <p className="lead">Scan struk, centang menu masing-masing, tagihan langsung kehitung.</p>
+      </header>
 
       <section>
         <h2>1. Struk</h2>
@@ -140,13 +149,13 @@ export default function Home() {
         <input type="file" accept="image/*" multiple onChange={pick} disabled={busy} />
         {shots.length > 0 && (
           <div className="row">
-            <button className="grow" onClick={scan} disabled={busy}>Baca struk ({shots.length} foto)</button>
+            <button className="grow primary" onClick={scan} disabled={busy}>Baca struk ({shots.length} foto)</button>
             <button onClick={() => setShots([])} disabled={busy}>Hapus foto</button>
           </div>
         )}
         <small>{status}</small>
         {items.map((it, i) => (
-          <div className="row" key={i} style={{ flexWrap: 'wrap' }}>
+          <div className="row itemrow" key={i}>
             <input className="grow" aria-label="Nama item" value={it.name} onChange={e => editItem(i, 'name', e.target.value)} />
             <input style={{ width: 56 }} aria-label="Qty" type="number" value={it.qty} onChange={e => editItem(i, 'qty', +e.target.value)} />
             <input className="num" aria-label="Harga total" type="number" value={it.total} onChange={e => editItem(i, 'total', +e.target.value)} />
@@ -170,7 +179,7 @@ export default function Home() {
         <h2>2. Siapa aja?</h2>
         <div className="row">
           <input className="grow" placeholder="Nama" value={name} onChange={e => setName(e.target.value)} />
-          <button onClick={addName}>Tambah</button>
+          <button className="primary" onClick={addName}>Tambah</button>
         </div>
         <p>{people.join(', ')}</p>
       </section>
@@ -197,14 +206,14 @@ export default function Home() {
         })}
       </section>
 
-      <section>
+      <section className="mint">
         <h2>4. Tagihan</h2>
         {people.map(p => (
           <div className="row" key={p}><span className="grow">{p}</span><strong>{rp(owed(p))}</strong></div>
         ))}
         {unclaimed > 0 && <div className="warn">Belum ada yang ambil: {rp(unclaimed)}</div>}
         <div className="row">
-          <button className="grow" onClick={copy} disabled={!people.length}>Salin ringkasan</button>
+          <button className="grow primary" onClick={copy} disabled={!people.length}>Salin ringkasan</button>
           <button onClick={reset}>Mulai baru</button>
         </div>
         <small style={{ whiteSpace: 'pre-line' }}>{copied}</small>
@@ -212,7 +221,7 @@ export default function Home() {
 
       <section>
         <h2>5. Bagikan (opsional)</h2>
-        <button onClick={share} disabled={!items.length || !people.length}>Bikin link</button>
+        <button className="primary" onClick={share} disabled={!items.length || !people.length}>Bikin link</button>
         {link && <p style={{ wordBreak: 'break-all' }}>{link.startsWith('http') ? <a href={link}>{link}</a> : link}</p>}
       </section>
     </main>

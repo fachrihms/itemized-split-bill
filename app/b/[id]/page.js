@@ -63,10 +63,10 @@ export default function Bill() {
               <span>{rp(p.price)}</span>
             </label>
           ))}
-          <button onClick={submit}>Submit pesananku</button> <small>{msg}</small>
+          <button className="primary" onClick={submit}>Submit pesananku</button> <small>{msg}</small>
         </section>
       )}
-      <section>
+      <section className="mint">
         <h2>Tagihan</h2>
         {people.map(p => (
           <div className="row" key={p}><span className="grow">{p}</span><strong>{picks[p] ? rp(owed(p)) : 'Belum isi'}</strong></div>
