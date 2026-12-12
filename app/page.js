@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Camera from './Camera';
+import ThemeToggle from './ThemeToggle';
 import { shrink } from './shrink';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -97,6 +98,16 @@ export default function Home() {
     setName('');
   }
 
+  function removePerson(n) {
+    if (picks[n]?.length && !confirm(`Hapus ${n}? Centangan dia ikut kehapus.`)) return;
+    const rest = people.filter(p => p !== n);
+    const { [n]: _gone, ...keep } = picks;
+    setPeople(rest);
+    setPicks(keep);
+    if (me === n) setMe(rest[0] || '');
+    setLink('');
+  }
+
   const addShots = list => setShots(s => [...s, ...list].slice(0, 5));
 
   function pick(e) {
@@ -131,6 +142,7 @@ export default function Home() {
 
   return (
     <main>
+      <ThemeToggle />
       <header className="hero">
         <svg width="96" height="72" viewBox="0 0 96 72" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M24 6h48v58l-8-5-8 5-8-5-8 5-8-5-8 5z" />
@@ -181,7 +193,14 @@ export default function Home() {
           <input className="grow" placeholder="Nama" value={name} onChange={e => setName(e.target.value)} />
           <button className="primary" onClick={addName}>Tambah</button>
         </div>
-        <p>{people.join(', ')}</p>
+        <div className="chips">
+          {people.map(p => (
+            <span className="chip" key={p}>
+              {p}
+              <button aria-label={`Hapus ${p}`} onClick={() => removePerson(p)}>×</button>
+            </span>
+          ))}
+        </div>
       </section>
 
       <section>

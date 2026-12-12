@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import ThemeToggle from '../../ThemeToggle';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 
@@ -45,6 +46,7 @@ export default function Bill() {
 
   return (
     <main>
+      <ThemeToggle />
       <h1>Kamu siapa?</h1>
       <section>
         <select value={me} onChange={e => { setMe(e.target.value); setMine(picks[e.target.value] || []); setMsg(''); }}>
