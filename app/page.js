@@ -14,6 +14,7 @@ export default function Home() {
   const [status, setStatus] = useState('Atau isi manual di bawah.');
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
+  const [shots, setShots] = useState([]); // foto struk yang menunggu dibaca
   const [me, setMe] = useState('');
   const [picks, setPicks] = useState({}); // { nama: [id porsi] }
 
@@ -53,19 +54,20 @@ export default function Home() {
     setName('');
   }
 
+  const addShots = list => setShots(s => [...s, ...list].slice(0, 5));
+
   function pick(e) {
-    const file = e.target.files[0];
+    addShots([...e.target.files]);
     e.target.value = '';
-    scan(file);
   }
 
-  async function scan(file) {
-    if (!file) return;
+  async function scan() {
+    if (!shots.length) return;
     setBusy(true);
     setStatus('Lagi baca struk…');
     try {
       const body = new FormData();
-      body.append('struk', await shrink(file), 'struk.jpg');
+      for (const f of shots) body.append('struk', await shrink(f), 'struk.jpg');
       const res = await fetch('/api/scan', { method: 'POST', body });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error);
@@ -76,7 +78,8 @@ export default function Home() {
       })));
       setFees({ tax: out.tax || 0, service: out.service || 0, discount: out.discount || 0, grand: out.grand_total || 0 });
       setPicks({});
-      setStatus('Beres. Cek hasilnya sebelum lanjut.');
+      setShots([]);
+      setStatus(`Beres (${out.via}). Cek hasilnya sebelum lanjut.`);
     } catch (err) {
       setStatus('Gagal: ' + err.message);
     }
@@ -89,9 +92,15 @@ export default function Home() {
 
       <section>
         <h2>1. Struk</h2>
-        <Camera onPhoto={scan} disabled={busy} />
-        <p>Atau pilih dari galeri:</p>
-        <input type="file" accept="image/*" onChange={pick} disabled={busy} />
+        <Camera onPhoto={f => addShots([f])} count={shots.length} disabled={busy} />
+        <p>Atau pilih dari galeri (boleh banyak, urut dari atas struk):</p>
+        <input type="file" accept="image/*" multiple onChange={pick} disabled={busy} />
+        {shots.length > 0 && (
+          <div className="row">
+            <button className="grow" onClick={scan} disabled={busy}>Baca struk ({shots.length} foto)</button>
+            <button onClick={() => setShots([])} disabled={busy}>Hapus foto</button>
+          </div>
+        )}
         <small>{status}</small>
         {items.map((it, i) => (
           <div className="row" key={i}>

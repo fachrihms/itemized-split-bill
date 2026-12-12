@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-export default function Camera({ onPhoto, disabled }) {
+export default function Camera({ onPhoto, count = 0, disabled }) {
   const [stream, setStream] = useState(null);
   const video = useRef(null);
   const fallback = useRef(null);
@@ -30,7 +30,7 @@ export default function Camera({ onPhoto, disabled }) {
     canvas.width = v.videoWidth;
     canvas.height = v.videoHeight;
     canvas.getContext('2d').drawImage(v, 0, 0);
-    canvas.toBlob(blob => { setStream(null); onPhoto(blob); }, 'image/jpeg', 0.9);
+    canvas.toBlob(blob => onPhoto(blob), 'image/jpeg', 0.9); // kamera tetap nyala buat foto berikutnya
   }
 
   return (
@@ -41,8 +41,8 @@ export default function Camera({ onPhoto, disabled }) {
         <>
           <video ref={video} autoPlay playsInline muted style={{ width: '100%' }} />
           <div className="row">
-            <button className="grow" onClick={snap}>Ambil foto</button>
-            <button onClick={() => setStream(null)}>Batal</button>
+            <button className="grow" onClick={snap}>Ambil foto ({count})</button>
+            <button onClick={() => setStream(null)}>Selesai</button>
           </div>
         </>
       ) : (
