@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Camera from './Camera';
 import { shrink } from './shrink';
 
@@ -17,11 +17,33 @@ export default function Home() {
   const [shots, setShots] = useState([]); // foto struk yang menunggu dibaca
   const [me, setMe] = useState('');
   const [picks, setPicks] = useState({}); // { nama: [id porsi] }
+  const [copied, setCopied] = useState('');
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem('splitbill') || 'null');
+      if (d) {
+        setItems(d.items || []);
+        setFees(d.fees || { tax: 0, service: 0, discount: 0, grand: 0 });
+        setPeople(d.people || []);
+        setPicks(d.picks || {});
+        setMe(d.me || '');
+      }
+    } catch {}
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return; // jangan timpa data lama sebelum selesai dimuat
+    try { localStorage.setItem('splitbill', JSON.stringify({ items, fees, people, picks, me })); } catch {}
+  }, [loaded, items, fees, people, picks, me]);
 
   const portions = items.flatMap((it, i) => Array.from({ length: it.qty }, (_, n) => ({
     id: `${i}-${n}`,
     label: it.name + (it.qty > 1 ? ` (${n + 1}/${it.qty})` : ''),
-    price: it.total / it.qty
+    price: it.total / it.qty,
+    shared: !!it.shared
   })));
   const takers = pid => people.filter(p => picks[p]?.includes(pid));
 
@@ -41,6 +63,27 @@ export default function Home() {
   const extra = fees.tax + fees.service - Math.abs(fees.discount);
   const diff = fees.grand - (sub + extra);
   const bad = fees.grand && Math.abs(diff) > 500;
+  const factor = sub ? 1 + extra / sub : 1;
+  const owed = who => portions.reduce((s, p) =>
+    picks[who]?.includes(p.id) ? s + p.price / takers(p.id).length : s, 0) * factor;
+  const unclaimed = portions.reduce((s, p) => takers(p.id).length ? s : s + p.price, 0) * factor;
+
+  async function copy() {
+    const lines = people.map(p => `${p}: ${rp(owed(p))}`);
+    if (unclaimed > 0) lines.push(`(Belum ada yang ambil: ${rp(unclaimed)})`);
+    const text = ['Tagihan:', ...lines].join('\n');
+    try { await navigator.clipboard.writeText(text); setCopied('Tersalin, tinggal paste ke grup.'); }
+    catch { setCopied(text); }
+  }
+
+  function reset() {
+    if (!confirm('Hapus semua data dan mulai dari awal?')) return;
+    setItems([]); setPeople([]); setPicks({}); setMe(''); setLink(''); setCopied('');
+    setFees({ tax: 0, service: 0, discount: 0, grand: 0 });
+    setStatus('Atau isi manual di bawah.');
+    try { localStorage.removeItem('splitbill'); } catch {}
+  }
+
   function editItem(i, key, value) {
     if (key === 'qty') { setPicks({}); value = Math.min(99, Math.max(1, Math.round(value))); }
     setItems(items.map((it, x) => x === i ? { ...it, [key]: value } : it));
@@ -103,10 +146,11 @@ export default function Home() {
         )}
         <small>{status}</small>
         {items.map((it, i) => (
-          <div className="row" key={i}>
+          <div className="row" key={i} style={{ flexWrap: 'wrap' }}>
             <input className="grow" aria-label="Nama item" value={it.name} onChange={e => editItem(i, 'name', e.target.value)} />
             <input style={{ width: 56 }} aria-label="Qty" type="number" value={it.qty} onChange={e => editItem(i, 'qty', +e.target.value)} />
             <input className="num" aria-label="Harga total" type="number" value={it.total} onChange={e => editItem(i, 'total', +e.target.value)} />
+            <label><small><input type="checkbox" checked={!!it.shared} onChange={e => editItem(i, 'shared', e.target.checked)} /> Bareng</small></label>
             <button aria-label="Hapus" onClick={() => { setItems(items.filter((_, x) => x !== i)); setPicks({}); }}>×</button>
           </div>
         ))}
@@ -138,17 +182,36 @@ export default function Home() {
             {people.map(p => <option key={p}>{p}</option>)}
           </select>
         )}
-        {me && portions.map(p => (
-          <label className="item" key={p.id}>
-            <input type="checkbox" checked={!!picks[me]?.includes(p.id)} onChange={() => toggle(p.id)} />
-            <span className="grow">{p.label}<br /><small>{takers(p.id).join(', ')}</small></span>
-            <span>{rp(p.price)}</span>
-          </label>
-        ))}
+        {me && <small>Item yang sudah diambil orang lain ke-disable. Kalau ternyata itu punyamu, pilih nama yang tadi centang dan uncheck dulu.</small>}
+        {me && portions.map(p => {
+          const who = takers(p.id);
+          const mine = !!picks[me]?.includes(p.id);
+          const taken = !p.shared && who.length > 0 && !mine;
+          return (
+            <label className="item" key={p.id} style={taken ? { opacity: 0.5 } : undefined}>
+              <input type="checkbox" checked={mine} disabled={taken} onChange={() => toggle(p.id)} />
+              <span className="grow">{p.label}<br /><small>{taken ? 'Diambil ' : ''}{who.join(', ')}</small></span>
+              <span>{rp(p.price)}</span>
+            </label>
+          );
+        })}
       </section>
 
       <section>
-        <h2>4. Bagikan</h2>
+        <h2>4. Tagihan</h2>
+        {people.map(p => (
+          <div className="row" key={p}><span className="grow">{p}</span><strong>{rp(owed(p))}</strong></div>
+        ))}
+        {unclaimed > 0 && <div className="warn">Belum ada yang ambil: {rp(unclaimed)}</div>}
+        <div className="row">
+          <button className="grow" onClick={copy} disabled={!people.length}>Salin ringkasan</button>
+          <button onClick={reset}>Mulai baru</button>
+        </div>
+        <small style={{ whiteSpace: 'pre-line' }}>{copied}</small>
+      </section>
+
+      <section>
+        <h2>5. Bagikan (opsional)</h2>
         <button onClick={share} disabled={!items.length || !people.length}>Bikin link</button>
         {link && <p style={{ wordBreak: 'break-all' }}>{link.startsWith('http') ? <a href={link}>{link}</a> : link}</p>}
       </section>
